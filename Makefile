@@ -3,9 +3,9 @@ FLAGS=-Wall -Wextra -ggdb
 
 .PHONY: clean all
 
-all: dicionario
+all: dicionario.exe
 
-dicionario: main.c
+dicionario.exe: main.c
 	$(CC) -o dicionario main.c $(FLAGS)
 
 clean:
