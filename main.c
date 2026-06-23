@@ -47,7 +47,7 @@ int main(void) {
     char buffer[16];
     Menu menu_atual = MENU_PRINCIPAL;
 
-    while (menu_atual != -1) {
+    while (menu_atual != ((Menu) -1)) {
         CLEAR();
         printf("====: dicionario :====\n\n");
 
