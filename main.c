@@ -26,7 +26,7 @@
 #define CLEAR() system("cls")
 #endif
 
-#define STRING_MAX 256
+#define BUFFER_MAX 256
 
 typedef enum {
     MENU_PRINCIPAL,
@@ -40,8 +40,8 @@ typedef enum {
 } Menu;
 
 typedef struct Palavra {
-    char nome[STRING_MAX];
-    char descricao[STRING_MAX * 2];
+    char nome[BUFFER_MAX];
+    char descricao[BUFFER_MAX * 2];
     struct Palavra *proxima_palavra;
 } Palavra;
 
@@ -59,8 +59,8 @@ typedef struct Dicionario {
 } Dicionario;
 
 typedef struct Palavra {
-    char nome[STRING_MAX];
-    char descricao[STRING_MAX * 2];
+    char nome[BUFFER_MAX];
+    char descricao[BUFFER_MAX * 2];
     struct Palavra *proxima_palavra;
 } Palavra;
 
@@ -185,7 +185,7 @@ void imprimir_dicionario(Dicionario *dicionario) {
             printf("\t%s\n", palavra_temporaria->nome);
             palavra_temporaria = palavra_temporaria->proxima_palavra;
         }
-        
+
         printf("\n");
 
         letra_temporaria = letra_temporaria->letra_posterior;
@@ -207,7 +207,7 @@ int main(void) {
         "listar dicionario"
     };
 
-    char buffer[16];
+    char buffer[BUFFER_MAX];
     Menu menu_atual = MENU_PRINCIPAL;
 
     while (menu_atual != ((Menu) -1)) {
@@ -232,14 +232,11 @@ int main(void) {
                 menu_atual = atoi(buffer);
             break;
             case MENU_INSERIR:
-                printf("inserir\n");
+                printf("inserir palavra: ");
+                fgets(buffer, BUFFER_MAX, stdin);
+                buffer[strlen(buffer) - 1] = '\0';
                 
-                inserir_palavra(&dicionario, "louis de pointe du lac");
-                inserir_palavra(&dicionario, "lestat de lioncourt");
-                inserir_palavra(&dicionario, "count dracul");
-                inserir_palavra(&dicionario, "alucard");
-
-                getchar();
+                inserir_palavra(&dicionario, buffer);
 
                 menu_atual = MENU_PRINCIPAL;
             break;
