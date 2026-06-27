@@ -65,8 +65,8 @@ typedef struct Palavra {
 } Palavra;
 
 Dicionario inicializar_dicionario();                            // inicializa dicionario vazio
-bool verificar_letra(Dicionario *dicionario, char letra);
-Letra *inserir_letra(Dicionario *dicionario, char letra);
+bool verificar_letra(Dicionario *dicionario, char letra);       // verifica se determinada letra consta no dicionario
+Letra *inserir_letra(Dicionario *dicionario, char letra);       // insere uma letra no dicionario
 void inserir_palavra(Dicionario *dicionario, char *palavra);    // inserir palavra em determinado dicionario
 
 Dicionario inicializar_dicionario() {
@@ -78,24 +78,21 @@ Dicionario inicializar_dicionario() {
 }
 
 bool verificar_letra(Dicionario *dicionario, char letra) {
-    // retorna falso, indicando dicionario vazio
-    if (dicionario->primeira_letra == NULL) {
-        return false;
-    }
-
     Letra *letra_temporaria = dicionario->primeira_letra;
     int quantidade_letras = dicionario->quantidade_letras;
 
     // percorre letras do dicionario
     while (letra_temporaria != NULL) {
+        // retorna verdadeiro caso haja incidencia da letra no dicionario
         if (letra_temporaria->letra == toupper(letra)) {
             return true;
         }
 
+        // passa para a proxima letra
         letra_temporaria = letra_temporaria->letra_posterior;
     }
 
-    // retorna falso se letra nao foi encontrada
+    // retorna falso se a letra nao for encontrada
     return false;
 }
 
@@ -106,41 +103,44 @@ Letra *inserir_letra(Dicionario *dicionario, char letra) {
     Letra *nova_letra = malloc(sizeof(Letra));
 
     if (nova_letra == NULL) {
-        printf("erro: inserir_letra(): malloc retornou NULL\n");
+        printf("erro: inserir_letra(): malloc\n");
         exit(1);
     }
 
+    // inicializa nova letra
     nova_letra->letra_anterior = NULL;
     nova_letra->primeira_palavra = NULL;
     nova_letra->letra = toupper(letra);
 
+    // caso o dicionario esteja vazio, colocar nova letra diretamente no primeiro no
     if (letra_temporaria == NULL) {
         dicionario->primeira_letra = nova_letra;
-        return  nova_letra;
+        return nova_letra;
     }
 
+    // se o dicionario nao estiver vazio, colocar nova letra no comeco do dicionario
     nova_letra->letra_posterior = letra_temporaria;
     letra_temporaria->letra_anterior = nova_letra;
     dicionario->primeira_letra = nova_letra;
     dicionario->quantidade_letras++;
 
+    // retorna no da nova letra
     return nova_letra;
 }
 
 Letra *buscar_letra(Dicionario *dicionario, char letra) {
-    // retornar nulo caso dicionario esteja vazio
-    if (dicionario->primeira_letra == NULL) {
-        return NULL;
-    }
-
     Letra *letra_temporaria = dicionario->primeira_letra;
+
+    // percorre dicionarioa
     while (letra_temporaria != NULL) {
         if (letra_temporaria->letra == toupper(letra)) {
+            // retorna ponteiro do no encontrado
             return letra_temporaria;
         }
         letra_temporaria = letra_temporaria->letra_posterior;
     }
 
+    // retornar nulo caso dicionario esteja vazio
     return NULL;
 }
 
@@ -150,24 +150,29 @@ void inserir_palavra(Dicionario *dicionario, char palavra[]) {
 
     Letra *letra_temporaria;
 
+    // inicializa nova palavra
     Palavra *nova_palavra = malloc(sizeof(Palavra));
     strcpy(nova_palavra->nome, palavra);
 
-    // verifica se primeira letra ja existe no dicionario, inserir caso nao
+    // verifica se primeira letra ja existe no dicionario
     if (verificar_letra(dicionario, primeira_letra_da_palavra) == false) {
+        // inserir caso nao exista
         letra_temporaria = inserir_letra(dicionario, primeira_letra_da_palavra);
 
+        // adiciona palavra como primeira da letra recem inserida no dicionario
         letra_temporaria->primeira_palavra = malloc(sizeof(Palavra));
         letra_temporaria->primeira_palavra = nova_palavra;
         letra_temporaria->primeira_palavra->proxima_palavra = NULL;
         letra_temporaria->quantidade_palavras++;
+
         return;
     }
 
+    // se letra existe, buscar sua localizacao
     letra_temporaria = buscar_letra(dicionario, primeira_letra_da_palavra);
-
     Palavra *palavra_temporaria = letra_temporaria->primeira_palavra;
 
+    // inserir nova palavra no inicio da lista de palavras da letra
     nova_palavra->proxima_palavra = palavra_temporaria;
     letra_temporaria->primeira_palavra = nova_palavra;
     letra_temporaria->quantidade_palavras++;
@@ -177,10 +182,13 @@ void imprimir_dicionario(Dicionario *dicionario) {
     Letra *letra_temporaria = dicionario->primeira_letra;
     Palavra *palavra_temporaria;
 
+    // percorre letras do dicionario
     while (letra_temporaria != NULL) {
         printf("+ letra %c\n", letra_temporaria->letra);
 
         palavra_temporaria = letra_temporaria->primeira_palavra;
+
+        // percorre palavras de uma letra
         while (palavra_temporaria != NULL) {
             printf("\t%s\n", palavra_temporaria->nome);
             palavra_temporaria = palavra_temporaria->proxima_palavra;
