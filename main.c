@@ -8,14 +8,17 @@
  *  + Inicio       : 12/06/2026
  *  + Finalização  : --/--/----
  *  + Autoria:
- *      - Beatriz Barauna Bitar
+ *      - Beatriz Barauna
  *      - Kinan Principe
  *
  */
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
 #include <unistd.h>
+#include <ctype.h>
 
 #ifdef __linux__
 #define CLEAR() system("clear")
@@ -23,8 +26,11 @@
 #define CLEAR() system("cls")
 #endif
 
+#define STRING_MAX 256
+
 typedef enum {
     MENU_PRINCIPAL,
+    MENU_INSERIR,
     MENU_EDITAR,
     MENU_EXCLUIR,
     MENU_PESQUISAR,
@@ -33,11 +39,168 @@ typedef enum {
     MENU_CONTAGEM
 } Menu;
 
+typedef struct Palavra {
+    char nome[STRING_MAX];
+    char descricao[STRING_MAX * 2];
+    struct Palavra *proxima_palavra;
+} Palavra;
+
+typedef struct Letra {
+    char letra;
+    int quantidade_palavras;
+    struct Letra *letra_posterior;
+    struct Letra *letra_anterior;
+    Palavra *primeira_palavra;
+} Letra;
+
+typedef struct Dicionario {
+    int quantidade_letras;
+    Letra *primeira_letra;
+} Dicionario;
+
+typedef struct Palavra {
+    char nome[STRING_MAX];
+    char descricao[STRING_MAX * 2];
+    struct Palavra *proxima_palavra;
+} Palavra;
+
+Dicionario inicializar_dicionario();                            // inicializa dicionario vazio
+bool verificar_letra(Dicionario *dicionario, char letra);
+Letra *inserir_letra(Dicionario *dicionario, char letra);
+void inserir_palavra(Dicionario *dicionario, char *palavra);    // inserir palavra em determinado dicionario
+
+Dicionario inicializar_dicionario() {
+    Dicionario dicionario = {0};
+    dicionario.primeira_letra = NULL;
+    dicionario.quantidade_letras = 0;
+
+    return dicionario;
+}
+
+bool verificar_letra(Dicionario *dicionario, char letra) {
+    // retorna falso, indicando dicionario vazio
+    if (dicionario->primeira_letra == NULL) {
+        return false;
+    }
+
+    Letra *letra_temporaria = dicionario->primeira_letra;
+    int quantidade_letras = dicionario->quantidade_letras;
+
+    // percorre letras do dicionario
+    while (letra_temporaria != NULL) {
+        if (letra_temporaria->letra == toupper(letra)) {
+            return true;
+        }
+
+        letra_temporaria = letra_temporaria->letra_posterior;
+    }
+
+    // retorna falso se letra nao foi encontrada
+    return false;
+}
+
+// TODO: fazer verificacao para letra ficar em ordem alfabetica
+Letra *inserir_letra(Dicionario *dicionario, char letra) {
+    Letra *letra_temporaria = dicionario->primeira_letra;
+    
+    Letra *nova_letra = malloc(sizeof(Letra));
+
+    if (nova_letra == NULL) {
+        printf("erro: inserir_letra(): malloc retornou NULL\n");
+        exit(1);
+    }
+
+    nova_letra->letra_anterior = NULL;
+    nova_letra->primeira_palavra = NULL;
+    nova_letra->letra = toupper(letra);
+
+    if (letra_temporaria == NULL) {
+        dicionario->primeira_letra = nova_letra;
+        return  nova_letra;
+    }
+
+    nova_letra->letra_posterior = letra_temporaria;
+    letra_temporaria->letra_anterior = nova_letra;
+    dicionario->primeira_letra = nova_letra;
+    dicionario->quantidade_letras++;
+
+    return nova_letra;
+}
+
+Letra *buscar_letra(Dicionario *dicionario, char letra) {
+    // retornar nulo caso dicionario esteja vazio
+    if (dicionario->primeira_letra == NULL) {
+        return NULL;
+    }
+
+    Letra *letra_temporaria = dicionario->primeira_letra;
+    while (letra_temporaria != NULL) {
+        if (letra_temporaria->letra == toupper(letra)) {
+            return letra_temporaria;
+        }
+        letra_temporaria = letra_temporaria->letra_posterior;
+    }
+
+    return NULL;
+}
+
+// TODO: fazer ordenacao para ordem alfabetica
+void inserir_palavra(Dicionario *dicionario, char palavra[]) {
+    char primeira_letra_da_palavra = palavra[0];
+
+    Letra *letra_temporaria;
+
+    Palavra *nova_palavra = malloc(sizeof(Palavra));
+    strcpy(nova_palavra->nome, palavra);
+
+    // verifica se primeira letra ja existe no dicionario, inserir caso nao
+    if (verificar_letra(dicionario, primeira_letra_da_palavra) == false) {
+        letra_temporaria = inserir_letra(dicionario, primeira_letra_da_palavra);
+
+        letra_temporaria->primeira_palavra = malloc(sizeof(Palavra));
+        letra_temporaria->primeira_palavra = nova_palavra;
+        letra_temporaria->primeira_palavra->proxima_palavra = NULL;
+        letra_temporaria->quantidade_palavras++;
+        return;
+    }
+
+    letra_temporaria = buscar_letra(dicionario, primeira_letra_da_palavra);
+
+    Palavra *palavra_temporaria = letra_temporaria->primeira_palavra;
+
+    nova_palavra->proxima_palavra = palavra_temporaria;
+    letra_temporaria->primeira_palavra = nova_palavra;
+    letra_temporaria->quantidade_palavras++;
+}
+
+void imprimir_dicionario(Dicionario *dicionario) {
+    Letra *letra_temporaria = dicionario->primeira_letra;
+    Palavra *palavra_temporaria;
+
+    while (letra_temporaria != NULL) {
+        printf("+ letra %c\n", letra_temporaria->letra);
+
+        palavra_temporaria = letra_temporaria->primeira_palavra;
+        while (palavra_temporaria != NULL) {
+            printf("\t%s\n", palavra_temporaria->nome);
+            palavra_temporaria = palavra_temporaria->proxima_palavra;
+        }
+        
+        printf("\n");
+
+        letra_temporaria = letra_temporaria->letra_posterior;
+    }
+}
+
 int main(void) {
+    // inicializa dicionario vazio
+    Dicionario dicionario = inicializar_dicionario();
+
     // quantidade de menus menos o menu principal e menu sair
     const int quantidade_menus_visiveis = (MENU_CONTAGEM - 2);
     
     char *menus[] = {
+        "inserir palavra",
         "editar palavra",
         "excluir palavra",
         "pesquisar palavra",
@@ -68,6 +231,18 @@ int main(void) {
                 // mudanca de menu para opcao do usuario
                 menu_atual = atoi(buffer);
             break;
+            case MENU_INSERIR:
+                printf("inserir\n");
+                
+                inserir_palavra(&dicionario, "louis de pointe du lac");
+                inserir_palavra(&dicionario, "lestat de lioncourt");
+                inserir_palavra(&dicionario, "count dracul");
+                inserir_palavra(&dicionario, "alucard");
+
+                getchar();
+
+                menu_atual = MENU_PRINCIPAL;
+            break;
             case MENU_EDITAR:
                 printf("editar\n");
 
@@ -93,7 +268,7 @@ int main(void) {
                 menu_atual = MENU_PRINCIPAL;
             break;
             case MENU_LISTAR:
-                printf("listar\n");
+                imprimir_dicionario(&dicionario);
 
                 getchar();
 
